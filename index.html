@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>木作小窩 3D — 立體家具設計與裝飾工坊</title>
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* ===== 設計變數：暖心日式木作工坊 ===== */
+        :root {
+            --bg-cream: #FAF7F2;
+            --bg-card: #FFFFFF;
+            --bg-warm: #F2EBE1;
+            --oak: #B68A5C;
+            --oak-light: #D7B48E;
+            --walnut: #3E2C1E;
+            --walnut-mid: #6E513A;
+            --sage: #6E8F73;
+            --sage-dark: #547258;
+            --sage-light: #E9F0EA;
+            --blueprint-bg: #1B3654;
+            --text-main: #3E2C1E;
+            --text-muted: #7B6A5B;
+            --border: #E5DACB;
+            --danger: #C85A4A;
+            --shadow: 0 8px 24px rgba(62, 44, 30, 0.08);
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background: var(--bg-cream);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ===== 頂部導覽列 ===== */
+        .app-header {
+            height: 62px;
+            background: var(--bg-card);
+            border-bottom: 1.5px solid var(--border);
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(62, 44, 30, 0.05);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--oak-light), var(--oak));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 19px;
+            box-shadow: 0 3px 8px rgba(182, 138, 92, 0.3);
+        }
+
+        .brand-title h1 {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--walnut);
+            letter-spacing: 0.4px;
+        }
+
+        .brand-title p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .stage-tabs {
+            display: flex;
+            background: var(--bg-warm);
+            padding: 4px;
+            border-radius: 12px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            padding: 7px 14px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--walnut);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--walnut);
+            box-shadow: 0 2px 8px rgba(62, 44, 30, 0.12);
+        }
+
+        .tab-step {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--border);
+            color: var(--walnut);
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tab-btn.active .tab-step {
+            background: var(--sage);
+            color: #fff;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .inv-pill {
+            background: var(--sage-light);
+            border: 1px solid #C5D6C7;
+            color: var(--sage-dark);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .inv-count {
+            background: var(--sage);
+            color: #fff;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+        }
+
+        /* ===== 通用按鈕與表單元件 ===== */
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--sage);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(110, 143, 115, 0.28);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--sage-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-oak {
+            background: var(--oak);
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(182, 138, 92, 0.28);
+        }
+
+        .btn-oak:hover:not(:disabled) {
+            background: #9E7449;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1.5px solid var(--border);
+        }
+
+        .btn-outline:hover:not(:disabled) {
+            background: var(--bg-warm);
+            border-color: var(--oak-light);
+        }
+
+        .btn-danger {
+            background: #FDF1EF;
+            color: var(--danger);
+            border: 1px solid #F1C9C3;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        /* ===== 主工作區容器 ===== */
+        .app-main {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stage-panel {
+            position: absolute;
+            inset: 0;
+            display: none;
+            overflow: hidden;
+        }
+
+        .stage-panel.active {
+            display: flex;
+        }
+
+        /* ===== STAGE 1: 設計圖紙 ===== */
+        #stage-blueprint {
+            display: none;
+            flex-direction: row;
+        }
+
+        #stage-blueprint.active {
+            display: flex;
+        }
+
+        .bp-workspace {
+            flex: 1;
+            position: relative;
+            background: var(--blueprint-bg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bp-toolbar {
+            height: 44px;
+            background: rgba(13, 28, 46, 0.88);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #DCEBFA;
+            font-size: 12px;
+            z-index: 10;
+            gap: 10px;
+        }
+
+        .bp-toolbar-hint {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 4px 10px;
+            border-radius: 999px;
+            color: #BAE0FF;
+            font-weight: 600;
+        }
+
+        .bp-mode-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 3px;
+            border-radius: 9px;
+        }
+
+        .bp-tool-btn {
+            border: none;
+            background: transparent;
+            color: #DCEBFA;
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .bp-tool-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .bp-tool-btn.active {
+            background: var(--sage);
+            color: #fff;
+        }
+
+        .bp-tool-btn.active-cutout {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .shape-chip {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+            color: #E8F1FA;
+            padding: 3px 8px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .shape-chip.active {
+            background: #FFD166;
+            color: #1B3654;
+            border-color: #FFD166;
+        }
+
+        #bp-canvas-wrap {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #bp-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* 繪製工具列（圖形與裁切模式切換） */
+        .bp-shape-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            color: #EAF4FF;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .tool-btn.active {
+            background: #FFD166;
+            color: #1B3654;
+            border-color: #FFD166;
+            box-shadow: 0 2px 8px rgba(255, 209, 102, 0.35);
+        }
+
+        .tool-btn.cut-btn.active {
+            background: #E05A47;
+            color: #FFFFFF;
+            border-color: #FF8A7A;
+            box-shadow: 0 2px 10px rgba(224, 90, 71, 0.5);
+        }
+
+        /* 左上角浮動即時 3D 預覽視窗 */
+        .mini-3d-card {
+            position: absolute;
+            top: 56px;
+            left: 14px;
+            width: 248px;
+            background: rgba(250, 247, 242, 0.96);
+            border: 2px solid rgba(182, 138, 92, 0.65);
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+            overflow: hidden;
+            z-index: 25;
+            backdrop-filter: blur(6px);
+        }
+
+        .mini-3d-header {
+            padding: 7px 10px;
+            background: #F2EBE1;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--walnut);
+        }
+
+        .mini-3d-body {
+            width: 100%;
+            height: 184px;
+            position: relative;
+            background: linear-gradient(180deg, #EFE9DF 0%, #E3D9CA 100%);
+        }
+
+        .mini-3d-body canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .mini-3d-tip {
+            position: absolute;
+            bottom: 6px;
+            right: 8px;
+            font-size: 10px;
+            color: rgba(62, 44, 30, 0.72);
+            background: rgba(255, 255, 255, 0.7);
+            padding: 2px 6px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        /* 右側屬性檢查面板 */
+        .inspector-panel {
+            width: 310px;
+            background: var(--bg-card);
+            border-left: 1.5px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 14px;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .panel-section {
+            background: var(--bg-cream);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .section-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--walnut);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tpl-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .tpl-btn {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: 7px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--walnut);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            transition: all 0.15s;
+        }
+
+        .tpl-btn:hover {
+            border-color: var(--oak);
+            background: #FFF9F2;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--walnut);
+            background: #fff;
+            outline: none;
+        }
+
+        .text-input:focus {
+            border-color: var(--oak);
+        }
+
+        .prop-row {
+            margin-bottom: 9px;
+        }
+
+        .prop-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .num-input {
+            width: 62px;
+            padding: 2px 6px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--walnut);
+            text-align: right;
+            background: #fff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--sage);
+            cursor: pointer;
+        }
+
+        .mat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .mat-btn {
+            border: 1.5px solid var(--border);
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--walnut);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+        .mat-btn.active {
+            border-color: var(--sage);
+            background: var(--sage-light);
+            color: var(--sage-dark);
+        }
+
+        .swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.18);
+            flex-shrink: 0;
+        }
+
+        .empty-hint {
+            text-align: center;
+            padding: 18px 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* ===== STAGE 2: 3D 工作間 ===== */
+        #stage-workshop {
+            flex-direction: row;
+        }
+
+        .ws-sidebar {
+            width: 310px;
+            background: var(--bg-card);
+            border-right: 1.5px solid var(--border);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .ws-viewport {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(180deg, #F3EEE6 0%, #E5DBCE 100%);
+            overflow: hidden;
+        }
+
+        .ws-parts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .ws-part-item {
+            background: var(--bg-cream);
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: 7px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.15s;
+        }
+
+        .ws-part-item.active {
+            border-color: var(--oak);
+            background: #FFF6EB;
+        }
+
+        .progress-track {
+            height: 10px;
+            background: var(--bg-warm);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 6px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--oak), var(--sage));
+            transition: width 0.2s linear;
+        }
+
+        .ws-overlay-badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1.5px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--walnut);
+            box-shadow: var(--shadow);
+            pointer-events: none;
+        }
+
+        /* ===== STAGE 3: 3D 佈置小窩 ===== */
+        #stage-room {
+            flex-direction: column;
+        }
+
+        .room-viewport {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #F4EFE7;
+        }
+
+        .room-hud-top {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 20;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .room-hud-top > * {
+            pointer-events: auto;
+        }
+
+        .stat-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .stat-pill {
+            background: rgba(255, 255, 255, 0.92);
+            border: 1.5px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--walnut);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-pill.cozy {
+            background: rgba(233, 240, 234, 0.95);
+            border-color: #C2D5C5;
+            color: var(--sage-dark);
+        }
+
+        .room-item-toolbar {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.96);
+            border: 1.5px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 12px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+            z-index: 30;
+        }
+
+        .room-item-toolbar.visible {
+            display: flex;
+        }
+
+        .room-dock {
+            height: 128px;
+            background: var(--bg-card);
+            border-top: 1.5px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+            z-index: 25;
+        }
+
+        .dock-list {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .dock-card {
+            min-width: 145px;
+            background: var(--bg-cream);
+            border: 1.5px solid var(--border);
+            border-radius: 11px;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .dock-card:hover {
+            border-color: var(--sage);
+            background: #fff;
+            transform: translateY(-2px);
+        }
+
+        .dock-card-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--walnut);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dock-card-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .photo-mode .room-dock,
+        .photo-mode .room-item-toolbar,
+        .photo-mode .hide-in-photo {
+            display: none !important;
+        }
+
+        /* ===== Toast 提示框 ===== */
+        #toast-container {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--walnut);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+            animation: toastIn 0.22s ease;
+        }
+
+        .toast.success { background: var(--sage-dark); }
+        .toast.warn { background: #A36C38; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== 響應式調整 ===== */
+        @media (max-width: 900px) {
+            body { overflow-y: auto; height: auto; min-height: 100vh; }
+            .app-main { overflow: visible; }
+            .stage-panel { position: static; }
+            #stage-blueprint.active, #stage-workshop.active { flex-direction: column; }
+            .bp-workspace { height: 520px; }
+            .ws-viewport { height: 420px; }
+            .room-viewport { height: 460px; }
+            .inspector-panel, .ws-sidebar { width: 100%; border-left: none; border-right: none; border-top: 1.5px solid var(--border); }
+            .mini-3d-card { width: 170px; }
+            .mini-3d-body { height: 130px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部導覽列 -->
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-logo">🪵</div>
+            <div class="brand-title">
+                <h1>木作小窩 3D</h1>
+                <p>立體家具設計與裝飾工坊</p>
+            </div>
+        </div>
+
+        <nav class="stage-tabs" aria-label="設計流程">
+            <button class="tab-btn active" data-stage="blueprint">
+                <span class="tab-step">1</span> 📐 設計圖紙
+            </button>
+            <button class="tab-btn" data-stage="workshop">
+                <span class="tab-step">2</span> 🪚 3D 工作間
+            </button>
+            <button class="tab-btn" data-stage="room">
+                <span class="tab-step">3</span> 🏠 3D 佈置小窩
+            </button>
+        </nav>
+
+        <div class="header-right">
+            <button class="inv-pill" id="header-inv-btn">
+                🧰 家具倉庫 <span class="inv-count" id="header-inv-count">2</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <!-- ========== STAGE 1: 設計圖紙 ========== -->
+        <section id="stage-blueprint" class="stage-panel active">
+            <div class="bp-workspace">
+                <div class="bp-toolbar">
+                    <div class="bp-shape-bar" id="bp-shape-bar">
+                        <button class="tool-btn" data-tool="select">✋ 選取</button>
+                        <button class="tool-btn active" data-tool="box">⬛ 方塊</button>
+                        <button class="tool-btn" data-tool="cylinder">🥫 圓柱</button>
+                        <button class="tool-btn" data-tool="sphere">⚪ 球形</button>
+                        <button class="tool-btn" data-tool="arch">⌒ 弧形</button>
+                        <button class="tool-btn cut-btn" data-tool="cut">✂️ 裁切模式</button>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span>1 格 = 10 cm</span>
+                        <span id="bp-total-bounds" style="color:#FFD166; font-weight:800;">總尺寸：0 × 0 × 0 cm</span>
+                    </div>
+                </div>
+
+                <!-- 左上角浮動即時 3D 預覽視窗 -->
+                <div class="mini-3d-card">
+                    <div class="mini-3d-header">
+                        <span>🧊 即時 3D 成品預覽</span>
+                        <span style="font-size:10px; color:var(--text-muted);" id="mini-part-count">0 個部件</span>
+                    </div>
+                    <div class="mini-3d-body" id="mini-3d-container">
+                        <span class="mini-3d-tip">拖曳旋轉視角</span>
+                    </div>
+                </div>
+
+                <div id="bp-canvas-wrap">
+                    <canvas id="bp-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- 右側檢查面板 -->
+            <aside class="inspector-panel">
+                <div class="panel-section">
+                    <div class="section-title">
+                        <span>家具名稱與範本</span>
+                        <button class="btn btn-outline" id="bp-clear-btn" style="padding:3px 8px; font-size:11px;">清空畫布</button>
+                    </div>
+                    <input type="text" id="furniture-name-input" class="text-input" value="拱形中空書架" placeholder="輸入家具名稱" maxlength="16" style="margin-bottom:10px;">
+                    <div class="tpl-grid">
+                        <button class="tpl-btn" data-tpl="archShelf"><span>🏛️</span>拱形書架</button>
+                        <button class="tpl-btn" data-tpl="desk"><span>🖥️</span>書桌</button>
+                        <button class="tpl-btn" data-tpl="coffee"><span>☕</span>茶幾</button>
+                        <button class="tpl-btn" data-tpl="tv"><span>📺</span>電視櫃</button>
+                    </div>
+                </div>
+
+                <div class="panel-section" style="flex:1;">
+                    <div class="section-title">📏 選取部件屬性 (cm)</div>
+                    <div id="inspector-empty" class="empty-hint">
+                        在左側藍圖空白處<br><strong>按住並拖曳</strong>即可拉出新方塊，<br>或點選現有方塊調整<br>寬 / 高 / 深度(厚度) 與材質！
+                    </div>
+                    <div id="inspector-controls" style="display:none;">
+                        <div class="prop-row">
+                            <div class="prop-label"><span>部件名稱</span><span id="prop-shape-badge" style="color:var(--oak); font-weight:800;">方塊</span></div>
+                            <input type="text" id="prop-name" class="text-input">
+                        </div>
+                        <div class="prop-row">
+                            <button class="btn btn-outline" id="prop-toggle-cut" style="width:100%; font-size:11.5px; padding:6px;">✂️ 切換為裁切挖空體</button>
+                        </div>
+
+                        <div class="prop-row">
+                            <div class="prop-label"><span>高度 H (cm)</span><input type="number" id="prop-h-num" class="num-input" min="5" max="180"></div>
+                            <input type="range" id="prop-h" min="5" max="180" step="1">
+                        </div>
+
+                        <div class="prop-row">
+                            <div class="prop-label"><span id="prop-d-label">深度/厚度 D (cm)</span><input type="number" id="prop-d-num" class="num-input" min="5" max="120"></div>
+                            <input type="range" id="prop-d" min="5" max="120" step="1">
+                        </div>
+
+                        <div class="prop-row">
+                            <div class="prop-label"><span>水平位置 X (cm)</span><input type="number" id="prop-x-num" class="num-input" min="0" max="235"></div>
+                            <input type="range" id="prop-x" min="0" max="235" step="1">
+                        </div>
+
+                        <div class="prop-row">
+                            <div class="prop-label"><span>離地高度 Y (cm)</span><input type="number" id="prop-y-num" class="num-input" min="0" max="175"></div>
+                            <input type="range" id="prop-y" min="0" max="175" step="1">
+                        </div>
+
+                        <div class="prop-row">
+                            <div class="prop-label"><span>前後偏移 Z (cm)</span><input type="number" id="prop-z-num" class="num-input" min="-60" max="60"></div>
+                            <input type="range" id="prop-z" min="-60" max="60" step="1">
+                        </div>
+
+                        <div class="prop-row" style="margin-top:10px;">
+                            <div class="prop-label"><span>材質選擇</span></div>
+                            <div class="mat-grid" id="bp-mat-grid"></div>
+                        </div>
+
+                        <div style="display:flex; gap:8px; margin-top:12px;">
+                            <button class="btn btn-outline" id="bp-dup-btn" style="flex:1;">複製方塊</button>
+                            <button class="btn btn-danger" id="bp-del-btn" style="flex:1;">刪除</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="to-workshop-btn" style="width:100%; padding:12px; font-size:13.5px;">
+                    下一步：進入 3D 工作間 ➔
+                </button>
+            </aside>
+        </section>
+
+        <!-- ========== STAGE 2: 3D 工作間 ========== -->
+        <section id="stage-workshop" class="stage-panel">
+            <aside class="ws-sidebar">
+                <div class="panel-section">
+                    <div class="section-title">🪚 製作中：<span id="ws-title">我的原木書桌</span></div>
+                    <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5;">
+                        點選 3D 模型或下方清單中的部件，即可使用「材質筆刷」上色。完成切割後即可執行 3D 拼接組裝！
+                    </p>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">🎨 材質筆刷</div>
+                    <div class="mat-grid" id="ws-mat-grid"></div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-title">🧩 部件清單 (<span id="ws-part-count">0</span>)</div>
+                    <div class="ws-parts-list" id="ws-parts-list"></div>
+                </div>
+
+                <div class="panel-section" style="margin-top:auto;">
+                    <div class="section-title">
+                        <span>製作流程</span>
+                        <span id="ws-status-text" style="font-size:11px; color:var(--oak);">待切割</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" id="ws-progress-fill"></div></div>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                        <button class="btn btn-oak" id="ws-cut-btn">1. 切割所有部件</button>
+                        <button class="btn btn-primary" id="ws-assemble-btn" disabled>2. 3D 拼接組裝</button>
+                        <button class="btn btn-primary" id="ws-save-btn" disabled>3. 完成製作並存入小窩 ➔</button>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="ws-viewport" id="ws-3d-container">
+                <div class="ws-overlay-badge" id="ws-badge">左鍵旋轉視角 ｜ 滾輪縮放 ｜ 點選部件換材質</div>
+            </div>
+        </section>
+
+        <!-- ========== STAGE 3: 3D 佈置小窩 ========== -->
+        <section id="stage-room" class="stage-panel">
+            <div class="room-viewport" id="room-3d-container">
+                <div class="room-hud-top">
+                    <div class="stat-group">
+                        <div class="stat-pill">已擺放家具：<span id="room-count">0</span> 件</div>
+                        <div class="stat-pill cozy">溫馨指數：<span id="room-cozy">100</span> 分</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline hide-in-photo" id="room-clear-btn">清空房間</button>
+                        <button class="btn btn-primary" id="room-photo-btn">📷 拍照模式 / 隱藏介面</button>
+                    </div>
+                </div>
+
+                <!-- 選取家具懸浮工具列 -->
+                <div class="room-item-toolbar" id="room-item-toolbar">
+                    <span id="room-sel-name" style="font-size:12px; font-weight:800; color:var(--walnut); padding:0 6px;"></span>
+                    <button class="btn btn-outline" id="room-rot-left" style="padding:5px 10px; font-size:11.5px;">↺ 左轉 90°</button>
+                    <div style="display:flex; align-items:center; gap:6px; padding:0 4px;">
+                        <input type="range" id="room-rot-slider" min="0" max="360" step="1" value="0" style="width:96px; accent-color:var(--sage);">
+                        <span id="room-rot-deg" style="font-size:11.5px; font-weight:800; color:var(--walnut); min-width:34px; text-align:right;">0°</span>
+                    </div>
+                    <button class="btn btn-outline" id="room-rot-right" style="padding:5px 10px; font-size:11.5px;">↻ 右轉 90°</button>
+                    <button class="btn btn-outline" id="room-dup-btn" style="padding:5px 10px; font-size:11.5px;">複製一份</button>
+                    <button class="btn btn-danger" id="room-del-btn" style="padding:5px 10px; font-size:11.5px;">移除家具</button>
+                </div>
+            </div>
+
+            <div class="room-dock">
+                <div class="section-title" style="margin-bottom:2px;">
+                    <span>🧰 家具倉庫（點擊放入 3D 小窩，拖曳即可於地板自由移動）</span>
+                </div>
+                <div class="dock-list" id="room-dock-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script>
+        // ===== 全域設定與常數 =====
+        const BP_WIDTH_CM = 240;
+        const BP_HEIGHT_CM = 180;
+        const CM = 0.01; // Three.js 1 unit = 1 meter (100 cm)
+        const STORAGE_INV_KEY = 'woodnest3d_inventory_v1';
+        const STORAGE_ROOM_KEY = 'woodnest3d_room_v1';
+
+        const MATERIAL_LIST = [
+            { id: 'oak',    name: '淺色橡木', color: '#D2A679' },
+            { id: 'walnut', name: '深色胡桃木', color: '#7A4D26' },
+            { id: 'glass',  name: '鋼化玻璃', color: '#A8D8F8' },
+            { id: 'metal',  name: '霧面金屬', color: '#5E6772' },
+            { id: 'linen',  name: '米白布料', color: '#E8E0D2' }
+        ];
+
+        // 預設家具範本（座標 x, y 由左下角起算；y 為離地高度 cm）
+        const TEMPLATES = {
+            archShelf: {
+                name: '拱形中空書架',
+                blocks: [
+                    { name: '主櫃體背板', shape: 'box', x: 65, y: 0, z: 0, w: 110, h: 150, d: 34, mat: 'oak' },
+                    { name: '中空拱洞裁切', shape: 'arch', x: 82, y: 68, z: 0, w: 76, h: 68, d: 44, mat: 'oak', isCut: true },
+                    { name: '下層方孔裁切', shape: 'box', x: 82, y: 16, z: 0, w: 76, h: 38, d: 44, mat: 'oak', isCut: true },
+                    { name: '頂部圓拱飾板', shape: 'arch', x: 65, y: 150, z: 0, w: 110, h: 24, d: 34, mat: 'walnut' },
+                    { name: '左圓柱飾腳', shape: 'cylinder', x: 62, y: 0, z: 12, w: 10, h: 10, d: 10, mat: 'metal' },
+                    { name: '右圓柱飾腳', shape: 'cylinder', x: 168, y: 0, z: 12, w: 10, h: 10, d: 10, mat: 'metal' }
+                ]
+            },
+            desk: {
+                name: '我的原木書桌',
+                blocks: [
+                    { name: '書桌桌面', shape: 'box', x: 50, y: 72, z: 0, w: 140, h: 6, d: 65, mat: 'oak' },
+                    { name: '左前桌腳', shape: 'cylinder', x: 56, y: 0, z: 22, w: 8, h: 72, d: 8, mat: 'walnut' },
+                    { name: '右前桌腳', shape: 'cylinder', x: 176, y: 0, z: 22, w: 8, h: 72, d: 8, mat: 'walnut' },
+                    { name: '左後桌腳', shape: 'cylinder', x: 56, y: 0, z: -22, w: 8, h: 72, d: 8, mat: 'walnut' },
+                    { name: '右後桌腳', shape: 'cylinder', x: 176, y: 0, z: -22, w: 8, h: 72, d: 8, mat: 'walnut' },
+                    { name: '背板橫桿', shape: 'box', x: 64, y: 46, z: -22, w: 112, h: 12, d: 4, mat: 'walnut' }
+                ]
+            },
+            shelf: {
+                name: '北歐開放層架',
+                blocks: [
+                    { name: '左側立板', shape: 'box', x: 70, y: 0, z: 0, w: 5, h: 150, d: 34, mat: 'oak' },
+                    { name: '右側立板', shape: 'box', x: 165, y: 0, z: 0, w: 5, h: 150, d: 34, mat: 'oak' },
+                    { name: '頂層板',   shape: 'box', x: 75, y: 145, z: 0, w: 90, h: 5, d: 34, mat: 'oak' },
+                    { name: '上層板',   shape: 'box', x: 75, y: 100, z: 0, w: 90, h: 5, d: 32, mat: 'walnut' },
+                    { name: '中層玻璃', shape: 'box', x: 75, y: 55, z: 0, w: 90, h: 4, d: 30, mat: 'glass' },
+                    { name: '底層板',   shape: 'box', x: 75, y: 10, z: 0, w: 90, h: 5, d: 34, mat: 'oak' }
+                ]
+            },
+            coffee: {
+                name: '日式玻璃茶幾',
+                blocks: [
+                    { name: '玻璃桌面', shape: 'box', x: 65, y: 42, z: 0, w: 110, h: 4, d: 60, mat: 'glass' },
+                    { name: '下層木盤', shape: 'box', x: 75, y: 16, z: 0, w: 90, h: 4, d: 48, mat: 'oak' },
+                    { name: '左金屬腳', shape: 'cylinder', x: 72, y: 0, z: 0, w: 6, h: 42, d: 6, mat: 'metal' },
+                    { name: '右金屬腳', shape: 'cylinder', x: 162, y: 0, z: 0, w: 6, h: 42, d: 6, mat: 'metal' },
+                    { name: '球形飾件', shape: 'sphere', x: 112, y: 20, z: 0, w: 16, h: 16, d: 16, mat: 'walnut' }
+                ]
+            },
+            tv: {
+                name: '溫潤木作電視櫃',
+                blocks: [
+                    { name: '櫃體頂板', shape: 'box', x: 35, y: 44, z: 0, w: 170, h: 5, d: 42, mat: 'oak' },
+                    { name: '櫃體底板', shape: 'box', x: 35, y: 14, z: 0, w: 170, h: 5, d: 42, mat: 'oak' },
+                    { name: '左側板',   shape: 'box', x: 35, y: 19, z: 0, w: 5, h: 25, d: 40, mat: 'walnut' },
+                    { name: '右側板',   shape: 'box', x: 200, y: 19, z: 0, w: 5, h: 25, d: 40, mat: 'walnut' },
+                    { name: '中隔板',   shape: 'box', x: 117, y: 19, z: 0, w: 5, h: 25, d: 38, mat: 'walnut' },
+                    { name: '布質門片', shape: 'box', x: 42, y: 20, z: 19, w: 72, h: 23, d: 3, mat: 'linen' },
+                    { name: '左腳座',   shape: 'box', x: 45, y: 0, z: 0, w: 7, h: 14, d: 34, mat: 'metal' },
+                    { name: '右腳座',   shape: 'box', x: 188, y: 0, z: 0, w: 7, h: 14, d: 34, mat: 'metal' }
+                ]
+            }
+        };
+        // ===== 布林差集：將重疊的實體方塊切割成中空子方塊 =====
+        function subtractCutoutFromBox(solid, cut) {
+            // 檢查 Z 軸深度是否重疊
+            const sZ1 = solid.z - solid.d / 2, sZ2 = solid.z + solid.d / 2;
+            const cZ1 = cut.z - cut.d / 2, cZ2 = cut.z + cut.d / 2;
+            if (cZ2 <= sZ1 || cZ1 >= sZ2) return [solid];
+
+            // 檢查 XY 平面是否重疊
+            const sX1 = solid.x, sX2 = solid.x + solid.w;
+            const sY1 = solid.y, sY2 = solid.y + solid.h;
+            const cX1 = cut.x, cX2 = cut.x + cut.w;
+            const cY1 = cut.y, cY2 = cut.y + cut.h;
+
+            const ix1 = Math.max(sX1, cX1);
+            const ix2 = Math.min(sX2, cX2);
+            const iy1 = Math.max(sY1, cY1);
+            const iy2 = Math.min(sY2, cY2);
+
+            if (ix1 >= ix2 || iy1 >= iy2) return [solid];
+
+            const result = [];
+            const pushPiece = (x1, y1, x2, y2) => {
+                const pw = x2 - x1;
+                const ph = y2 - y1;
+                if (pw >= 0.5 && ph >= 0.5) {
+                    result.push({ ...solid, x: x1, y: y1, w: pw, h: ph });
+                }
+            };
+
+            // 上、下、左、右切割後留下的子方塊
+            pushPiece(sX1, iy2, sX2, sY2);
+            pushPiece(sX1, sY1, sX2, iy1);
+            pushPiece(sX1, iy1, ix1, iy2);
+            pushPiece(ix2, iy1, sX2, iy2);
+            return result;
+        }
+
+        function buildShapePath(w, h, shapeType, ox = 0, oy = 0, isHole = false) {
+            const p = isHole ? new THREE.Path() : new THREE.Shape();
+            const hw = w / 2;
+            const hh = h / 2;
+
+            if (shapeType === 'arch') {
+                const r = Math.min(hw, h * 0.6);
+                const wallH = Math.max(0, h - r);
+                p.moveTo(ox - hw, oy - hh);
+                p.lineTo(ox + hw, oy - hh);
+                p.lineTo(ox + hw, oy - hh + wallH);
+                p.absarc(ox, oy - hh + wallH, hw, 0, Math.PI, false);
+                p.lineTo(ox - hw, oy - hh);
+            } else if (shapeType === 'cylinder' || shapeType === 'sphere') {
+                p.absellipse(ox, oy, hw, hh, 0, Math.PI * 2, false, 0);
+            } else {
+                p.moveTo(ox - hw, oy - hh);
+                p.lineTo(ox + hw, oy - hh);
+                p.lineTo(ox + hw, oy + hh);
+                p.lineTo(ox - hw, oy + hh);
+                p.lineTo(ox - hw, oy - hh);
+            }
+            return p;
+        }
+
+        function buildFurnitureGroup(blocks, castShadow = true, showCutGhosts = false) {
+            const group = new THREE.Group();
+            if (!blocks || !blocks.length) return group;
+
+            const solids = blocks.filter(b => !b.isCut);
+            const cutters = blocks.filter(b => b.isCut);
+            const refBlocks = solids.length ? solids : blocks;
+
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, minZ = Infinity, maxZ = -Infinity;
+            refBlocks.forEach(b => {
+                minX = Math.min(minX, b.x);
+                maxX = Math.max(maxX, b.x + b.w);
+                minY = Math.min(minY, b.y);
+                minZ = Math.min(minZ, b.z - b.d / 2);
+                maxZ = Math.max(maxZ, b.z + b.d / 2);
+            });
+            const cx = (minX + maxX) / 2;
+            const cz = (minZ + maxZ) / 2;
+
+            solids.forEach((b, idx) => {
+                const w = b.w * CM;
+                const h = b.h * CM;
+                const d = b.d * CM;
+                const shapeType = b.shape || 'box';
+                const mat = getMaterial(b.mat);
+                const sZ1 = b.z - b.d / 2;
+                const sZ2 = b.z + b.d / 2;
+
+                // 找出與此實體在 XY 與 Z 軸皆重疊的裁切體
+                const overlappingCuts = cutters.filter(c => {
+                    const ix = Math.min(b.x + b.w, c.x + c.w) - Math.max(b.x, c.x);
+                    const iy = Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y);
+                    const iz = Math.min(sZ2, c.z + c.d / 2) - Math.max(sZ1, c.z - c.d / 2);
+                    return ix > 1 && iy > 1 && iz > 0.5;
+                });
+
+                const addSolidSlice = (zStartCm, zEndCm, sliceCuts) => {
+                    const sliceD = (zEndCm - zStartCm) * CM;
+                    if (sliceD <= 0.002) return;
+                    const sliceCenterZ = (zStartCm + zEndCm) / 2;
+                    let geo;
+
+                    if (shapeType === 'cylinder' && sliceCuts.length === 0) {
+                        const r = Math.min(w, sliceD) / 2;
+                        geo = new THREE.CylinderGeometry(r, r, h, 28);
+                    } else if (shapeType === 'sphere' && sliceCuts.length === 0) {
+                        geo = new THREE.SphereGeometry(0.5, 24, 18);
+                        geo.scale(w, h, sliceD);
+                    } else if (shapeType === 'arch' || sliceCuts.length > 0) {
+                        const shape = buildShapePath(w, h, shapeType, 0, 0, false);
+                        sliceCuts.forEach(c => {
+                            const relX = (c.x + c.w / 2 - (b.x + b.w / 2)) * CM;
+                            const relY = (c.y + c.h / 2 - (b.y + b.h / 2)) * CM;
+                            const cw = Math.max(0.02, c.w * CM);
+                            const ch = Math.max(0.02, c.h * CM);
+                            const hole = buildShapePath(cw, ch, c.shape || 'box', relX, relY, true);
+                            shape.holes.push(hole);
+                        });
+                        geo = new THREE.ExtrudeGeometry(shape, { depth: sliceD, bevelEnabled: false, curveSegments: 24 });
+                        geo.translate(0, 0, -sliceD / 2);
+                    } else {
+                        geo = new THREE.BoxGeometry(w, h, sliceD);
+                    }
+
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.set(
+                        (b.x + b.w / 2 - cx) * CM,
+                        (b.y + b.h / 2 - minY) * CM,
+                        (sliceCenterZ - cz) * CM
+                    );
+                    mesh.castShadow = castShadow && b.mat !== 'glass';
+                    mesh.receiveShadow = true;
+                    mesh.userData = { blockId: b.id, index: idx };
+                    group.add(mesh);
+                };
+
+                if (overlappingCuts.length === 0) {
+                    addSolidSlice(sZ1, sZ2, []);
+                } else {
+                    // 依所有重疊裁切體的 Z 軸邊界進行切片，支援「不貫穿凹槽 / 盲孔」
+                    const zPoints = [sZ1, sZ2];
+                    overlappingCuts.forEach(c => {
+                        zPoints.push(Math.max(sZ1, c.z - c.d / 2));
+                        zPoints.push(Math.min(sZ2, c.z + c.d / 2));
+                    });
+                    zPoints.sort((a, b) => a - b);
+
+                    const uniqueZ = [];
+                    zPoints.forEach(z => {
+                        if (!uniqueZ.length || z - uniqueZ[uniqueZ.length - 1] > 0.2) uniqueZ.push(z);
+                    });
+
+                    for (let i = 0; i < uniqueZ.length - 1; i++) {
+                        const zA = uniqueZ[i];
+                        const zB = uniqueZ[i + 1];
+                        const zMid = (zA + zB) / 2;
+                        const activeCuts = overlappingCuts.filter(c => zMid > (c.z - c.d / 2) && zMid < (c.z + c.d / 2));
+                        addSolidSlice(zA, zB, activeCuts);
+                    }
+                }
+            });
+
+            // 設計圖左上角預覽窗：可顯示半透明紅色線框裁切體
+            if (showCutGhosts) {
+                cutters.forEach(c => {
+                    const cw = c.w * CM, ch = c.h * CM, cd = c.d * CM;
+                    const geo = new THREE.BoxGeometry(cw, ch, cd);
+                    const edges = new THREE.EdgesGeometry(geo);
+                    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xe05a47, transparent: true, opacity: 0.85 }));
+                    line.position.set((c.x + c.w / 2 - cx) * CM, (c.y + c.h / 2 - minY) * CM, (c.z - cz) * CM);
+                    group.add(line);
+                });
+            }
+
+            return group;
+        }
+
+        // ===== Toast 提示 =====
+        function showToast(msg, type = '') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 260);
+            }, 2400);
+        }
+
+        // ===== 全域狀態 =====
+        let idCounter = 1;
+        const genId = (p = 'b') => `${p}_${Date.now()}_${idCounter++}`;
+
+        const state = {
+            stage: 'blueprint',
+            tool: 'box', // select, box, cylinder, sphere, arch, cut
+            name: '拱形中空書架',
+            blocks: [],
+            selectedId: null,
+            // Stage 2
+            wsBlocks: [],
+            wsSelectedId: null,
+            wsCutDone: false,
+            wsAssembled: false,
+            // Stage 3
+            inventory: [],
+            roomPlaced: [],
+            roomSelectedInstId: null
+        };
+
+        function loadStorage() {
+            const starter = [
+                { id: 'starter_desk', name: '原木書桌', blocks: TEMPLATES.desk.blocks.map(b => ({ ...b, id: genId() })) },
+                { id: 'starter_shelf', name: '北歐開放層架', blocks: TEMPLATES.shelf.blocks.map(b => ({ ...b, id: genId() })) }
+            ];
+            try {
+                const inv = JSON.parse(localStorage.getItem(STORAGE_INV_KEY) || 'null');
+                const rm = JSON.parse(localStorage.getItem(STORAGE_ROOM_KEY) || 'null');
+                state.inventory = Array.isArray(inv) && inv.length ? inv : starter;
+                state.roomPlaced = Array.isArray(rm) ? rm : [];
+            } catch (e) {
+                state.inventory = starter;
+                state.roomPlaced = [];
+            }
+            document.getElementById('header-inv-count').textContent = state.inventory.length;
+        }
+
+        function saveStorage() {
+            try {
+                localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(state.inventory));
+                localStorage.setItem(STORAGE_ROOM_KEY, JSON.stringify(state.roomPlaced));
+            } catch (e) {}
+            document.getElementById('header-inv-count').textContent = state.inventory.length;
+        }
+
+        function computeBounds(blocks) {
+            if (!blocks.length) return { w: 0, h: 0, d: 0 };
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            blocks.forEach(b => {
+                minX = Math.min(minX, b.x); maxX = Math.max(maxX, b.x + b.w);
+                minY = Math.min(minY, b.y); maxY = Math.max(maxY, b.y + b.h);
+                minZ = Math.min(minZ, b.z - b.d / 2); maxZ = Math.max(maxZ, b.z + b.d / 2);
+            });
+            return { w: Math.round(maxX - minX), h: Math.round(maxY - minY), d: Math.round(maxZ - minZ) };
+        }
+
+        // ===== 切換階段 =====
+        function switchStage(stage) {
+            state.stage = stage;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.stage === stage);
+            });
+            document.querySelectorAll('.stage-panel').forEach(p => {
+                p.classList.toggle('active', p.id === `stage-${stage}`);
+            });
+
+            if (stage === 'blueprint') {
+                resizeBpCanvas();
+                resizeMini3D();
+            } else if (stage === 'workshop') {
+                initWorkshopFromBlueprint();
+                resizeWs3D();
+            } else if (stage === 'room') {
+                renderRoomDock();
+                rebuildRoomFurniture();
+                resizeRoom3D();
+            }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchStage(btn.dataset.stage));
+        });
+        document.getElementById('header-inv-btn').addEventListener('click', () => switchStage('room'));
+
+        // ===== STAGE 1: 2D 藍圖 Canvas（支援拖曳拉出方塊、移動與縮放） =====
+        const bpWrap = document.getElementById('bp-canvas-wrap');
+        const bpCanvas = document.getElementById('bp-canvas');
+        const bpCtx = bpCanvas.getContext('2d');
+
+        let bpView = { scale: 3, ox: 60, oy: 40 }; // px per cm
+        let bpDrag = null;
+
+        function resizeBpCanvas() {
+            const w = bpWrap.clientWidth || 800;
+            const h = bpWrap.clientHeight || 500;
+            const dpr = window.devicePixelRatio || 1;
+            bpCanvas.width = w * dpr;
+            bpCanvas.height = h * dpr;
+            bpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const sx = (w - 90) / BP_WIDTH_CM;
+            const sy = (h - 90) / BP_HEIGHT_CM;
+            bpView.scale = Math.max(1.6, Math.min(sx, sy));
+            bpView.ox = (w - BP_WIDTH_CM * bpView.scale) / 2;
+            bpView.oy = (h - BP_HEIGHT_CM * bpView.scale) / 2 + 10;
+            drawBlueprint();
+        }
+
+        function cmToPx(xCm, yCm) {
+            return {
+                x: bpView.ox + xCm * bpView.scale,
+                y: bpView.oy + (BP_HEIGHT_CM - yCm) * bpView.scale
+            };
+        }
+
+        function pxToCm(px, py) {
+            return {
+                x: (px - bpView.ox) / bpView.scale,
+                y: BP_HEIGHT_CM - (py - bpView.oy) / bpView.scale
+            };
+        }
+
+        function snapCm(val, step = 5) {
+            return Math.round(val / step) * step;
+        }
+
+        // ===== 3D 材質與貼圖產生器 =====
+        function getMaterial(id) {
+            return THREE_MATS[id] || THREE_MATS.oak;
+        }
+
+        function getBlockHandles(b) {
+            const tl = cmToPx(b.x, b.y + b.h);
+            const tr = cmToPx(b.x + b.w, b.y + b.h);
+            const bl = cmToPx(b.x, b.y);
+            const br = cmToPx(b.x + b.w, b.y);
+            return [
+                { id: 'tl', x: tl.x, y: tl.y },
+                { id: 'tr', x: tr.x, y: tr.y },
+                { id: 'bl', x: bl.x, y: bl.y },
+                { id: 'br', x: br.x, y: br.y }
+            ];
+        }
+
+        function createWoodTexture(baseColor, grainColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.strokeStyle = grainColor;
+            ctx.globalAlpha = 0.25;
+            for (let i = 0; i < 40; i++) {
+                ctx.lineWidth = 1 + Math.random() * 2.5;
+                ctx.beginPath();
+                const y = (i / 40) * 256 + (Math.random() - 0.5) * 6;
+                ctx.moveTo(0, y);
+                ctx.bezierCurveTo(85, y + (Math.random() - 0.5) * 14, 170, y + (Math.random() - 0.5) * 14, 256, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const FLOOR_TEX = createWoodTexture('#dfc8a8', '#b69062');
+        FLOOR_TEX.repeat.set(4, 4);
+
+        const THREE_MATS = {
+            oak:    new THREE.MeshStandardMaterial({ map: createWoodTexture('#d2a679', '#9c6f44'), roughness: 0.72, metalness: 0.05 }),
+            walnut: new THREE.MeshStandardMaterial({ map: createWoodTexture('#7a4d26', '#4a2b13'), roughness: 0.68, metalness: 0.08 }),
+            glass:  new THREE.MeshPhysicalMaterial({ color: 0xa8d8f8, transparent: true, opacity: 0.45, roughness: 0.12, metalness: 0.1, transmission: 0.2 }),
+            metal:  new THREE.MeshStandardMaterial({ color: 0x5e6772, roughness: 0.38, metalness: 0.75 }),
+            linen:  new THREE.MeshStandardMaterial({ color: 0xe8e0d2, roughness: 0.94, metalness: 0.0 })
+        };
+
+        function drawShape2D(ctx, x, y, w, h, shapeType) {
+            ctx.beginPath();
+            if (shapeType === 'cylinder' || shapeType === 'sphere') {
+                ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+            } else if (shapeType === 'arch') {
+                const r = Math.min(w / 2, h * 0.6);
+                ctx.moveTo(x, y + h);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + w / 2, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h);
+                ctx.closePath();
+            } else {
+                ctx.rect(x, y, w, h);
+            }
+        }
+
+        function drawBlueprint() {
+            const w = bpWrap.clientWidth || 800;
+            const h = bpWrap.clientHeight || 500;
+            bpCtx.clearRect(0, 0, w, h);
+
+            // 繪製藍圖網格背景 (1 格 = 10 cm)
+            const origin = cmToPx(0, BP_HEIGHT_CM);
+            const gw = BP_WIDTH_CM * bpView.scale;
+            const gh = BP_HEIGHT_CM * bpView.scale;
+
+            bpCtx.fillStyle = '#162D47';
+            bpCtx.fillRect(origin.x, origin.y, gw, gh);
+
+            for (let x = 0; x <= BP_WIDTH_CM; x += 10) {
+                const px = cmToPx(x, 0).x;
+                bpCtx.beginPath();
+                bpCtx.moveTo(px, origin.y);
+                bpCtx.lineTo(px, origin.y + gh);
+                bpCtx.strokeStyle = x % 50 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+                bpCtx.lineWidth = x % 50 === 0 ? 1.2 : 1;
+                bpCtx.stroke();
+            }
+
+            for (let y = 0; y <= BP_HEIGHT_CM; y += 10) {
+                const py = cmToPx(0, y).y;
+                bpCtx.beginPath();
+                bpCtx.moveTo(origin.x, py);
+                bpCtx.lineTo(origin.x + gw, py);
+                bpCtx.strokeStyle = y % 50 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+                bpCtx.lineWidth = y % 50 === 0 ? 1.2 : 1;
+                bpCtx.stroke();
+            }
+
+            // 繪製所有方塊（先畫實體，再畫裁切體確保裁切線清晰）
+            const sortedBlocks = [...state.blocks].sort((a, b) => (a.isCut ? 1 : 0) - (b.isCut ? 1 : 0));
+            sortedBlocks.forEach(b => {
+                const tl = cmToPx(b.x, b.y + b.h);
+                const bw = b.w * bpView.scale;
+                const bh = b.h * bpView.scale;
+                const isSel = b.id === state.selectedId;
+                const matInfo = MATERIAL_LIST.find(m => m.id === b.mat) || MATERIAL_LIST[0];
+
+                bpCtx.save();
+                drawShape2D(bpCtx, tl.x, tl.y, bw, bh, b.shape || 'box');
+
+                if (b.isCut) {
+                    bpCtx.fillStyle = 'rgba(224, 90, 71, 0.24)';
+                    bpCtx.fill();
+                    bpCtx.setLineDash([7, 5]);
+                    bpCtx.strokeStyle = isSel ? '#FFD166' : '#FF7A66';
+                    bpCtx.lineWidth = isSel ? 2.8 : 2;
+                    bpCtx.stroke();
+                    bpCtx.setLineDash([]);
+                } else {
+                    bpCtx.fillStyle = b.mat === 'glass' ? 'rgba(168, 216, 248, 0.45)' : matInfo.color;
+                    bpCtx.globalAlpha = isSel ? 0.92 : 0.78;
+                    bpCtx.fill();
+                    bpCtx.globalAlpha = 1;
+                    bpCtx.strokeStyle = isSel ? '#FFD166' : '#DCEBFA';
+                    bpCtx.lineWidth = isSel ? 2.5 : 1.2;
+                    bpCtx.stroke();
+                }
+
+                // 方塊標籤
+                if (bw > 34 && bh > 16) {
+                    bpCtx.fillStyle = b.isCut ? '#FFD2CA' : (b.mat === 'linen' || b.mat === 'glass' ? '#1B3654' : '#FFFFFF');
+                    bpCtx.font = 'bold 11px sans-serif';
+                    bpCtx.textAlign = 'center';
+                    bpCtx.textBaseline = 'middle';
+                    bpCtx.fillText(b.isCut ? `✂️ ${b.name}` : b.name, tl.x + bw / 2, tl.y + bh / 2);
+                }
+
+                // 選中時繪製尺寸標註線與角落控制點
+                if (isSel) {
+                    // 寬度標註
+                    bpCtx.strokeStyle = '#FFD166';
+                    bpCtx.lineWidth = 1.2;
+                    bpCtx.beginPath();
+                    bpCtx.moveTo(tl.x, tl.y - 12);
+                    bpCtx.lineTo(tl.x + bw, tl.y - 12);
+                    bpCtx.stroke();
+                    bpCtx.fillStyle = '#1B3654';
+                    bpCtx.fillRect(tl.x + bw / 2 - 26, tl.y - 21, 52, 16);
+                    bpCtx.fillStyle = '#FFD166';
+                    bpCtx.font = 'bold 11px sans-serif';
+                    bpCtx.textAlign = 'center';
+                    bpCtx.fillText(`${b.w} cm`, tl.x + bw / 2, tl.y - 13);
+
+                    // 高度標註
+                    bpCtx.beginPath();
+                    bpCtx.moveTo(tl.x + bw + 12, tl.y);
+                    bpCtx.lineTo(tl.x + bw + 12, tl.y + bh);
+                    bpCtx.stroke();
+                    bpCtx.fillStyle = '#1B3654';
+                    bpCtx.fillRect(tl.x + bw + 2, tl.y + bh / 2 - 8, 44, 16);
+                    bpCtx.fillStyle = '#FFD166';
+                    bpCtx.textAlign = 'left';
+                    bpCtx.fillText(`${b.h} cm`, tl.x + bw + 6, tl.y + bh / 2);
+
+                    // 角落控制點
+                    getBlockHandles(b).forEach(hd => {
+                        bpCtx.fillStyle = '#FFFFFF';
+                        bpCtx.strokeStyle = '#FFD166';
+                        bpCtx.lineWidth = 2;
+                        bpCtx.beginPath();
+                        bpCtx.arc(hd.x, hd.y, 5.5, 0, Math.PI * 2);
+                        bpCtx.fill();
+                        bpCtx.stroke();
+                    });
+                }
+                bpCtx.restore();
+            });
+
+            // 正在拉出新方塊時的即時預覽框
+            if (bpDrag && bpDrag.mode === 'create') {
+                const x1 = Math.min(bpDrag.startX, bpDrag.curX);
+                const x2 = Math.max(bpDrag.startX, bpDrag.curX);
+                const y1 = Math.min(bpDrag.startY, bpDrag.curY);
+                const y2 = Math.max(bpDrag.startY, bpDrag.curY);
+                const tl = cmToPx(x1, y2);
+                const bw = (x2 - x1) * bpView.scale;
+                const bh = (y2 - y1) * bpView.scale;
+                const isCut = state.tool === 'cut';
+
+                bpCtx.save();
+                bpCtx.fillStyle = isCut ? 'rgba(220, 68, 55, 0.25)' : 'rgba(255, 209, 102, 0.28)';
+                bpCtx.strokeStyle = isCut ? '#FF6B6B' : '#FFD166';
+                bpCtx.setLineDash([6, 4]);
+                bpCtx.lineWidth = 2;
+                bpCtx.fillRect(tl.x, tl.y, bw, bh);
+                bpCtx.strokeRect(tl.x, tl.y, bw, bh);
+                bpCtx.setLineDash([]);
+                bpCtx.fillStyle = isCut ? '#FF9B9B' : '#FFD166';
+                bpCtx.font = 'bold 12px sans-serif';
+                bpCtx.textAlign = 'center';
+                bpCtx.fillText(`${isCut ? '裁切 ' : ''}${Math.round(x2 - x1)} × ${Math.round(y2 - y1)} cm`, tl.x + bw / 2, tl.y - 8);
+                bpCtx.restore();
+            }
+
+            const bounds = computeBounds(state.blocks);
+            document.getElementById('bp-total-bounds').textContent = `總尺寸：${bounds.w} × ${bounds.h} × ${bounds.d} cm`;
+            document.getElementById('mini-part-count').textContent = `${state.blocks.length} 個部件`;
+        }
+
+        // 滑鼠/觸控互動：拉出方塊、移動、角落縮放
+        bpCanvas.addEventListener('pointerdown', (e) => {
+            const rect = bpCanvas.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            const cm = pxToCm(px, py);
+
+            // 1. 先檢查目前選中方塊的角落控制點
+            if (state.selectedId) {
+                const sel = state.blocks.find(b => b.id === state.selectedId);
+                if (sel) {
+                    for (const hd of getBlockHandles(sel)) {
+                        if (Math.hypot(px - hd.x, py - hd.y) <= 10) {
+                            bpDrag = { mode: 'resize', handle: hd.id, block: sel, orig: { ...sel } };
+                            bpCanvas.setPointerCapture(e.pointerId);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 2. 檢查是否點中現有方塊 (從上層往回找)
+            for (let i = state.blocks.length - 1; i >= 0; i--) {
+                const b = state.blocks[i];
+                if (cm.x >= b.x && cm.x <= b.x + b.w && cm.y >= b.y && cm.y <= b.y + b.h) {
+                    state.selectedId = b.id;
+                    bpDrag = { mode: 'move', block: b, startCm: cm, orig: { ...b } };
+                    bpCanvas.setPointerCapture(e.pointerId);
+                    updateInspector();
+                    drawBlueprint();
+                    return;
+                }
+            }
+
+            // 3. 空白處：若為選取模式則僅取消選取；其餘模式直接拖曳拉出新圖形/裁切體！
+            if (state.tool === 'select') {
+                state.selectedId = null;
+                updateInspector();
+                drawBlueprint();
+                return;
+            }
+            const sx = Math.max(0, Math.min(BP_WIDTH_CM, snapCm(cm.x, 5)));
+            const sy = Math.max(0, Math.min(BP_HEIGHT_CM, snapCm(cm.y, 5)));
+            state.selectedId = null;
+            bpDrag = { mode: 'create', startX: sx, startY: sy, curX: sx, curY: sy };
+            bpCanvas.setPointerCapture(e.pointerId);
+            updateInspector();
+            drawBlueprint();
+        });
+
+        bpCanvas.addEventListener('pointermove', (e) => {
+            if (!bpDrag) return;
+            const rect = bpCanvas.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            const cm = pxToCm(px, py);
+
+            if (bpDrag.mode === 'create') {
+                bpDrag.curX = Math.max(0, Math.min(BP_WIDTH_CM, snapCm(cm.x, 5)));
+                bpDrag.curY = Math.max(0, Math.min(BP_HEIGHT_CM, snapCm(cm.y, 5)));
+            } else if (bpDrag.mode === 'move') {
+                const dx = snapCm(cm.x - bpDrag.startCm.x, 1);
+                const dy = snapCm(cm.y - bpDrag.startCm.y, 1);
+                bpDrag.block.x = Math.max(0, Math.min(BP_WIDTH_CM - bpDrag.block.w, bpDrag.orig.x + dx));
+                bpDrag.block.y = Math.max(0, Math.min(BP_HEIGHT_CM - bpDrag.block.h, bpDrag.orig.y + dy));
+                updateInspector();
+                syncMini3D();
+            } else if (bpDrag.mode === 'resize') {
+                const b = bpDrag.block;
+                const o = bpDrag.orig;
+                const nx = Math.max(0, Math.min(BP_WIDTH_CM, snapCm(cm.x, 1)));
+                const ny = Math.max(0, Math.min(BP_HEIGHT_CM, snapCm(cm.y, 1)));
+
+                if (bpDrag.handle === 'br') {
+                    b.w = Math.max(5, nx - o.x);
+                    const newH = Math.max(5, (o.y + o.h) - ny);
+                    b.y = (o.y + o.h) - newH;
+                    b.h = newH;
+                } else if (bpDrag.handle === 'tr') {
+                    b.w = Math.max(5, nx - o.x);
+                    b.h = Math.max(5, ny - o.y);
+                } else if (bpDrag.handle === 'bl') {
+                    const newW = Math.max(5, (o.x + o.w) - nx);
+                    b.x = (o.x + o.w) - newW;
+                    b.w = newW;
+                    const newH = Math.max(5, (o.y + o.h) - ny);
+                    b.y = (o.y + o.h) - newH;
+                    b.h = newH;
+                } else if (bpDrag.handle === 'tl') {
+                    const newW = Math.max(5, (o.x + o.w) - nx);
+                    b.x = (o.x + o.w) - newW;
+                    b.w = newW;
+                    b.h = Math.max(5, ny - o.y);
+                }
+                updateInspector();
+                syncMini3D();
+            }
+            drawBlueprint();
+        });
+
+        bpCanvas.addEventListener('pointerup', () => {
+            if (bpDrag && bpDrag.mode === 'create') {
+                const x1 = Math.min(bpDrag.startX, bpDrag.curX);
+                const x2 = Math.max(bpDrag.startX, bpDrag.curX);
+                const y1 = Math.min(bpDrag.startY, bpDrag.curY);
+                const y2 = Math.max(bpDrag.startY, bpDrag.curY);
+                const w = x2 - x1;
+                const h = y2 - y1;
+                if (w >= 5 && h >= 5) {
+                    const isCut = state.tool === 'cut';
+                    const shapeMap = { box: 'box', cylinder: 'cylinder', sphere: 'sphere', arch: 'arch', cut: 'box' };
+                    const nameMap = { box: '方塊', cylinder: '圓柱', sphere: '球形', arch: '弧形', cut: '裁切孔' };
+                    const newBlock = {
+                        id: genId('blk'),
+                        name: `${nameMap[state.tool] || '部件'} ${state.blocks.length + 1}`,
+                        shape: shapeMap[state.tool] || 'box',
+                        isCut,
+                        x: x1, y: y1, z: 0,
+                        w, h, d: isCut ? 44 : 40,
+                        mat: 'oak'
+                    };
+                    state.blocks.push(newBlock);
+                    state.selectedId = newBlock.id;
+                    showToast(isCut ? `已新增裁切挖空區 (${w} × ${h} cm)` : `已建立${nameMap[state.tool]} (${w} × ${h} cm)`, 'success');
+                }
+            }
+            bpDrag = null;
+            updateInspector();
+            drawBlueprint();
+            syncMini3D();
+        });
+
+        // 圖形與裁切工具列切換
+        document.querySelectorAll('#bp-shape-bar .tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.tool = btn.dataset.tool;
+                document.querySelectorAll('#bp-shape-bar .tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+                bpCanvas.style.cursor = state.tool === 'select' ? 'default' : 'crosshair';
+            });
+        });
+
+        // ===== STAGE 1 右側檢查面板綁定 =====
+        function buildMatButtons(containerId, activeMat, onPick) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = '';
+            MATERIAL_LIST.forEach(m => {
+                const btn = document.createElement('button');
+                btn.className = `mat-btn ${activeMat === m.id ? 'active' : ''}`;
+                btn.innerHTML = `<span class="swatch" style="background:${m.color}"></span>${m.name}`;
+                btn.onclick = () => onPick(m.id);
+                el.appendChild(btn);
+            });
+        }
+
+        function updateInspector() {
+            const empty = document.getElementById('inspector-empty');
+            const controls = document.getElementById('inspector-controls');
+            const b = state.blocks.find(x => x.id === state.selectedId);
+            if (!b) {
+                empty.style.display = 'block';
+                controls.style.display = 'none';
+                return;
+            }
+            empty.style.display = 'none';
+            controls.style.display = 'block';
+
+            const shapeNames = { box: '⬛ 方塊', cylinder: '🥫 圓柱', sphere: '⚪ 球形', arch: '⌒ 弧形' };
+            document.getElementById('prop-shape-badge').textContent = `${shapeNames[b.shape || 'box']}${b.isCut ? ' (裁切)' : ''}`;
+            document.getElementById('prop-toggle-cut').textContent = b.isCut ? '↩️ 還原為實體部件' : '✂️ 切換為裁切挖空體';
+            document.getElementById('prop-d-label').textContent = b.isCut ? '裁切深度/厚度 D (cm)' : '深度/厚度 D (cm)';
+
+            document.getElementById('prop-name').value = b.name;
+            ['w', 'h', 'd', 'x', 'y', 'z'].forEach(k => {
+                const slider = document.getElementById(`prop-${k}`);
+                const num = document.getElementById(`prop-${k}-num`);
+                if (slider) slider.value = b[k];
+                if (num) num.value = b[k];
+            });
+
+            buildMatButtons('bp-mat-grid', b.mat, (matId) => {
+                b.mat = matId;
+                updateInspector();
+                drawBlueprint();
+                syncMini3D();
+            });
+        }
+
+        document.getElementById('furniture-name-input').addEventListener('input', e => {
+            state.name = e.target.value.trim() || '未命名家具';
+        });
+        document.getElementById('prop-name').addEventListener('input', e => {
+            const b = state.blocks.find(x => x.id === state.selectedId);
+            if (b) { b.name = e.target.value; drawBlueprint(); }
+        });
+
+        // 綁定屬性面板的滑桿與數字輸入框（含裁切厚度 D 與前後偏移 Z）
+        ['w', 'h', 'd', 'x', 'y', 'z'].forEach(k => {
+            const slider = document.getElementById(`prop-${k}`);
+            const num = document.getElementById(`prop-${k}-num`);
+            const applyVal = (raw) => {
+                const b = state.blocks.find(x => x.id === state.selectedId);
+                if (!b) return;
+                const val = Number(raw);
+                if (Number.isNaN(val)) return;
+                const min = slider ? Number(slider.min) : (k === 'z' ? -60 : 5);
+                const max = slider ? Number(slider.max) : 180;
+                b[k] = Math.max(min, Math.min(max, Math.round(val)));
+                if (slider) slider.value = b[k];
+                if (num) num.value = b[k];
+                drawBlueprint();
+                syncMini3D();
+            };
+            if (slider) slider.addEventListener('input', e => applyVal(e.target.value));
+            if (num) num.addEventListener('input', e => applyVal(e.target.value));
+        });
+
+        document.getElementById('prop-toggle-cut').addEventListener('click', () => {
+            const b = state.blocks.find(x => x.id === state.selectedId);
+            if (!b) return;
+            b.isCut = !b.isCut;
+            updateInspector(); drawBlueprint(); syncMini3D();
+            showToast(b.isCut ? '已切換為裁切挖空體！' : '已還原為實體部件！');
+        });
+
+        // 清空畫布
+        document.getElementById('bp-clear-btn').addEventListener('click', () => {
+            state.blocks = [];
+            state.selectedId = null;
+            updateInspector();
+            drawBlueprint();
+            syncMini3D();
+            showToast('已清空設計圖畫布');
+        });
+
+        // 刪除選取方塊
+        document.getElementById('bp-del-btn').addEventListener('click', () => {
+            if (!state.selectedId) return;
+            const target = state.blocks.find(b => b.id === state.selectedId);
+            state.blocks = state.blocks.filter(b => b.id !== state.selectedId);
+            state.selectedId = null;
+            updateInspector();
+            drawBlueprint();
+            syncMini3D();
+            if (target) showToast(`已刪除「${target.name}」`);
+        });
+
+        // 複製選取方塊
+        document.getElementById('bp-dup-btn').addEventListener('click', () => {
+            const orig = state.blocks.find(b => b.id === state.selectedId);
+            if (!orig) return;
+            const copy = {
+                ...orig,
+                id: genId('blk'),
+                name: `${orig.name} 複製`,
+                x: Math.min(BP_WIDTH_CM - orig.w, orig.x + 10),
+                y: Math.min(BP_HEIGHT_CM - orig.h, orig.y + 10)
+            };
+            state.blocks.push(copy);
+            state.selectedId = copy.id;
+            updateInspector();
+            drawBlueprint();
+            syncMini3D();
+            showToast(`已複製「${orig.name}」`, 'success');
+        });
+
+        // 切換預設範本
+        document.querySelectorAll('.tpl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tpl = TEMPLATES[btn.dataset.tpl];
+                if (!tpl) return;
+                state.name = tpl.name;
+                document.getElementById('furniture-name-input').value = tpl.name;
+                state.blocks = tpl.blocks.map(b => ({ ...b, id: genId('blk') }));
+                state.selectedId = state.blocks[0]?.id || null;
+                updateInspector();
+                drawBlueprint();
+                syncMini3D();
+                showToast(`已載入範本：${tpl.name}`, 'success');
+            });
+        });
+
+        document.getElementById('to-workshop-btn').addEventListener('click', () => {
+            if (!state.blocks.length) {
+                showToast('請先在藍圖上拉出至少一個方塊喔！', 'warn');
+                return;
+            }
+            switchStage('workshop');
+        });
+
+        // ===== STAGE 1 左上角即時 3D 預覽 (Three.js) =====
+        const miniContainer = document.getElementById('mini-3d-container');
+        const miniScene = new THREE.Scene();
+        miniScene.background = new THREE.Color(0xefe9df);
+
+        const miniCamera = new THREE.PerspectiveCamera(42, 248 / 184, 0.05, 30);
+        miniCamera.position.set(1.9, 1.5, 2.3);
+
+        const miniRenderer = new THREE.WebGLRenderer({ antialias: true });
+        miniRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        miniContainer.appendChild(miniRenderer.domElement);
+
+        const miniControls = new THREE.OrbitControls(miniCamera, miniRenderer.domElement);
+        miniControls.enableDamping = true;
+        miniControls.autoRotate = true;
+        miniControls.autoRotateSpeed = 1.6;
+        miniControls.target.set(0, 0.45, 0);
+
+        miniScene.add(new THREE.HemisphereLight(0xfffaf0, 0xb69a7a, 0.9));
+        const miniDir = new THREE.DirectionalLight(0xffffff, 0.85);
+        miniDir.position.set(2, 4, 3);
+        miniScene.add(miniDir);
+
+        const miniGrid = new THREE.GridHelper(3, 12, 0xb68a5c, 0xd8cec0);
+        miniScene.add(miniGrid);
+
+        let miniGroup = new THREE.Group();
+        miniScene.add(miniGroup);
+
+        function syncMini3D() {
+            miniScene.remove(miniGroup);
+            miniGroup = buildFurnitureGroup(state.blocks, false, true);
+            miniScene.add(miniGroup);
+        }
+
+        function resizeMini3D() {
+            const w = miniContainer.clientWidth || 248;
+            const h = miniContainer.clientHeight || 184;
+            miniCamera.aspect = w / h;
+            miniCamera.updateProjectionMatrix();
+            miniRenderer.setSize(w, h);
+        }
+
+        // ===== STAGE 2: 3D 工作間 =====
+        const wsContainer = document.getElementById('ws-3d-container');
+        const wsScene = new THREE.Scene();
+        wsScene.background = new THREE.Color(0xf0e9df);
+
+        const wsCamera = new THREE.PerspectiveCamera(45, 800 / 600, 0.05, 50);
+        wsCamera.position.set(2.4, 1.8, 2.8);
+
+        const wsRenderer = new THREE.WebGLRenderer({ antialias: true });
+        wsRenderer.shadowMap.enabled = true;
+        wsRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        wsRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        wsContainer.appendChild(wsRenderer.domElement);
+
+        const wsControls = new THREE.OrbitControls(wsCamera, wsRenderer.domElement);
+        wsControls.enableDamping = true;
+        wsControls.target.set(0, 0.5, 0);
+
+        wsScene.add(new THREE.HemisphereLight(0xfffcf5, 0xa89279, 0.85));
+        const wsKey = new THREE.DirectionalLight(0xfff4e0, 1.0);
+        wsKey.position.set(3, 5, 4);
+        wsKey.castShadow = true;
+        wsScene.add(wsKey);
+
+        const wsFloor = new THREE.Mesh(
+            new THREE.CircleGeometry(4, 48),
+            new THREE.MeshStandardMaterial({ color: 0xe3d8c9, roughness: 0.9 })
+        );
+        wsFloor.rotation.x = -Math.PI / 2;
+        wsFloor.receiveShadow = true;
+        wsScene.add(wsFloor);
+
+        let wsMeshes = [];
+        let wsGroup = new THREE.Group();
+        wsScene.add(wsGroup);
+        let wsActiveMat = 'oak';
+        let wsAnimTargets = null;
+
+        function initWorkshopFromBlueprint() {
+            state.wsBlocks = state.blocks.map(b => ({ ...b }));
+            state.wsSelectedId = state.wsBlocks[0]?.id || null;
+            state.wsCutDone = false;
+            state.wsAssembled = false;
+            wsAnimTargets = null;
+
+            document.getElementById('ws-title').textContent = state.name;
+            document.getElementById('ws-status-text').textContent = '待切割';
+            document.getElementById('ws-progress-fill').style.width = '0%';
+            document.getElementById('ws-cut-btn').disabled = false;
+            document.getElementById('ws-assemble-btn').disabled = true;
+            document.getElementById('ws-save-btn').disabled = true;
+
+            rebuildWsMeshes(true);
+            renderWsSidebar();
+        }
+
+        function rebuildWsMeshes(exploded = true) {
+            wsScene.remove(wsGroup);
+            wsGroup = new THREE.Group();
+            wsMeshes = [];
+
+            const built = buildFurnitureGroup(state.wsBlocks, true);
+            const children = [...built.children];
+            children.forEach((mesh, idx) => {
+                mesh.userData.targetPos = mesh.position.clone();
+                if (exploded) {
+                    const dir = mesh.position.clone().sub(new THREE.Vector3(0, 0.5, 0)).normalize();
+                    if (dir.lengthSq() < 0.01) dir.set(0, 1, 0);
+                    mesh.position.addScaledVector(dir, 0.35);
+                }
+                wsGroup.add(mesh);
+                wsMeshes.push(mesh);
+            });
+            wsScene.add(wsGroup);
+        }
+
+        function renderWsSidebar() {
+            buildMatButtons('ws-mat-grid', wsActiveMat, (matId) => {
+                wsActiveMat = matId;
+                if (state.wsSelectedId) {
+                    const b = state.wsBlocks.find(x => x.id === state.wsSelectedId);
+                    if (b) {
+                        b.mat = matId;
+                        const mesh = wsMeshes.find(m => m.userData.blockId === b.id);
+                        if (mesh) mesh.material = getMaterial(matId);
+                    }
+                }
+                renderWsSidebar();
+            });
+
+            document.getElementById('ws-part-count').textContent = state.wsBlocks.length;
+            const list = document.getElementById('ws-parts-list');
+            list.innerHTML = '';
+            state.wsBlocks.forEach(b => {
+                const matInfo = MATERIAL_LIST.find(m => m.id === b.mat) || MATERIAL_LIST[0];
+                const el = document.createElement('div');
+                el.className = `ws-part-item ${b.id === state.wsSelectedId ? 'active' : ''}`;
+                el.innerHTML = `<span><span class="swatch" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${matInfo.color}"></span>${b.name}</span><span style="color:var(--text-muted);font-size:11px;">${b.w}×${b.h}×${b.d}</span>`;
+                el.onclick = () => {
+                    state.wsSelectedId = b.id;
+                    renderWsSidebar();
+                };
+                list.appendChild(el);
+            });
+        }
+
+        // 點選 3D 部件換材質 (Raycaster)
+        const wsRay = new THREE.Raycaster();
+        const wsMouse = new THREE.Vector2();
+        wsRenderer.domElement.addEventListener('pointerdown', (e) => {
+            const rect = wsRenderer.domElement.getBoundingClientRect();
+            wsMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            wsMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            wsRay.setFromCamera(wsMouse, wsCamera);
+            const hits = wsRay.intersectObjects(wsMeshes);
+            if (hits.length > 0) {
+                const mesh = hits[0].object;
+                const b = state.wsBlocks.find(x => x.id === mesh.userData.blockId);
+                if (b) {
+                    state.wsSelectedId = b.id;
+                    b.mat = wsActiveMat;
+                    mesh.material = getMaterial(wsActiveMat);
+                    renderWsSidebar();
+                    showToast(`已將「${b.name}」更換材質`);
+                }
+            }
+        });
+
+        document.getElementById('ws-cut-btn').addEventListener('click', () => {
+            let p = 0;
+            document.getElementById('ws-cut-btn').disabled = true;
+            document.getElementById('ws-status-text').textContent = '切割中…';
+            const timer = setInterval(() => {
+                p += 12;
+                document.getElementById('ws-progress-fill').style.width = `${Math.min(55, p)}%`;
+                if (p >= 55) {
+                    clearInterval(timer);
+                    state.wsCutDone = true;
+                    document.getElementById('ws-status-text').textContent = '切割完成！';
+                    document.getElementById('ws-assemble-btn').disabled = false;
+                    showToast('所有部件已精準切割完成！請點擊「3D 拼接組裝」', 'success');
+                }
+            }, 90);
+        });
+
+        document.getElementById('ws-assemble-btn').addEventListener('click', () => {
+            document.getElementById('ws-assemble-btn').disabled = true;
+            document.getElementById('ws-status-text').textContent = '拼接組裝中…';
+            wsAnimTargets = true;
+            setTimeout(() => {
+                state.wsAssembled = true;
+                document.getElementById('ws-progress-fill').style.width = '100%';
+                document.getElementById('ws-status-text').textContent = '組裝完成！';
+                document.getElementById('ws-save-btn').disabled = false;
+                showToast('🎉 3D 家具拼接組裝完成！', 'success');
+            }, 850);
+        });
+
+        document.getElementById('ws-save-btn').addEventListener('click', () => {
+            const newItem = {
+                id: genId('furn'),
+                name: state.name,
+                blocks: state.wsBlocks.map(({ id, name, shape, isCut, x, y, z, w, h, d, mat }) => ({
+                    id, name, shape: shape || 'box', isCut: !!isCut, x, y, z, w, h, d, mat
+                }))
+            };
+            state.inventory.unshift(newItem);
+            saveStorage();
+            showToast(`「${newItem.name}」已存入小窩倉庫！`, 'success');
+            switchStage('room');
+        });
+
+        function resizeWs3D() {
+            const w = wsContainer.clientWidth || 800;
+            const h = wsContainer.clientHeight || 600;
+            wsCamera.aspect = w / h;
+            wsCamera.updateProjectionMatrix();
+            wsRenderer.setSize(w, h);
+        }
+
+        // ===== STAGE 3: 3D 佈置小窩 =====
+        const roomContainer = document.getElementById('room-3d-container');
+        const roomScene = new THREE.Scene();
+        roomScene.background = new THREE.Color(0xf3ece1);
+
+        const roomCamera = new THREE.PerspectiveCamera(44, 1000 / 600, 0.1, 60);
+        roomCamera.position.set(5.2, 4.2, 5.6);
+
+        const roomRenderer = new THREE.WebGLRenderer({ antialias: true });
+        roomRenderer.shadowMap.enabled = true;
+        roomRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        roomRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        roomContainer.appendChild(roomRenderer.domElement);
+
+        const roomControls = new THREE.OrbitControls(roomCamera, roomRenderer.domElement);
+        roomControls.enableDamping = true;
+        roomControls.maxPolarAngle = Math.PI / 2 - 0.05;
+        roomControls.target.set(0, 0.7, 0);
+
+        // 溫馨室內光源
+        roomScene.add(new THREE.HemisphereLight(0xfff9ee, 0xc9ae8f, 0.75));
+        const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.05);
+        sunLight.position.set(-4, 6, 3);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(1024, 1024);
+        roomScene.add(sunLight);
+
+        // 房間木地板
+        const roomFloorGeo = new THREE.PlaneGeometry(6.5, 6.5);
+        const roomFloorMesh = new THREE.Mesh(roomFloorGeo, new THREE.MeshStandardMaterial({ map: FLOOR_TEX, roughness: 0.75 }));
+        roomFloorMesh.rotation.x = -Math.PI / 2;
+        roomFloorMesh.receiveShadow = true;
+        roomScene.add(roomFloorMesh);
+
+        // 兩面米白牆壁與踢腳板
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7efe4, roughness: 0.95 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xe3d2bc, roughness: 0.8 });
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.2, 0.14), wallMat);
+        backWall.position.set(0, 1.6, -3.25);
+        backWall.receiveShadow = true;
+        roomScene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.2, 6.5), wallMat);
+        leftWall.position.set(-3.25, 1.6, 0);
+        leftWall.receiveShadow = true;
+        roomScene.add(leftWall);
+
+        const backTrim = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 0.18), trimMat);
+        backTrim.position.set(0, 0.07, -3.23);
+        roomScene.add(backTrim);
+
+        const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 6.5), trimMat);
+        leftTrim.position.set(-3.23, 0.07, 0);
+        roomScene.add(leftTrim);
+
+        // 陽光窗戶
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.4, 1.8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        winFrame.position.set(-3.2, 1.75, -0.4);
+        roomScene.add(winFrame);
+        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.24, 1.64), new THREE.MeshBasicMaterial({ color: 0xd9f0ff }));
+        winGlass.position.set(-3.2, 1.75, -0.4);
+        roomScene.add(winGlass);
+
+        // 裝飾地毯與小盆栽
+        const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.02, 40), new THREE.MeshStandardMaterial({ color: 0xebe1d0, roughness: 0.96 }));
+        rug.position.set(0.3, 0.01, 0.5);
+        rug.receiveShadow = true;
+        roomScene.add(rug);
+
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.36, 16), new THREE.MeshStandardMaterial({ color: 0xc57f5d, roughness: 0.85 }));
+        pot.position.set(-2.5, 0.18, -2.5);
+        pot.castShadow = true;
+        roomScene.add(pot);
+        const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34), new THREE.MeshStandardMaterial({ color: 0x6e8f73, roughness: 0.8 }));
+        leaves.position.set(-2.5, 0.62, -2.5);
+        leaves.castShadow = true;
+        roomScene.add(leaves);
+
+        // 家具放置層與選取外框
+        const roomFurnitureLayer = new THREE.Group();
+        roomScene.add(roomFurnitureLayer);
+        let roomBoxHelper = null;
+
+        function rebuildRoomFurniture() {
+            while (roomFurnitureLayer.children.length) {
+                roomFurnitureLayer.remove(roomFurnitureLayer.children[0]);
+            }
+            if (roomBoxHelper) {
+                roomScene.remove(roomBoxHelper);
+                roomBoxHelper = null;
+            }
+
+            const matsSet = new Set();
+            state.roomPlaced.forEach(p => {
+                const grp = buildFurnitureGroup(p.blocks, true);
+                grp.position.set(p.x, 0, p.z);
+                grp.rotation.y = p.rotY || 0;
+                grp.userData.instId = p.instId;
+                grp.traverse(child => {
+                    if (child.isMesh) child.userData.instId = p.instId;
+                });
+                roomFurnitureLayer.add(grp);
+
+                p.blocks.forEach(b => matsSet.add(b.mat));
+
+                if (p.instId === state.roomSelectedInstId) {
+                    roomBoxHelper = new THREE.BoxHelper(grp, 0x6e8f73);
+                    roomScene.add(roomBoxHelper);
+                }
+            });
+
+            document.getElementById('room-count').textContent = state.roomPlaced.length;
+            document.getElementById('room-cozy').textContent = 100 + state.roomPlaced.length * 18 + matsSet.size * 12;
+
+            const toolbar = document.getElementById('room-item-toolbar');
+            const sel = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+            if (sel) {
+                document.getElementById('room-sel-name').textContent = sel.name;
+                const deg = ((Math.round((sel.rotY || 0) * 180 / Math.PI) % 360) + 360) % 360;
+                const rotSlider = document.getElementById('room-rot-slider');
+                const rotDeg = document.getElementById('room-rot-deg');
+                if (rotSlider) rotSlider.value = deg;
+                if (rotDeg) rotDeg.textContent = `${deg}°`;
+                toolbar.classList.add('visible');
+            } else {
+                toolbar.classList.remove('visible');
+            }
+        }
+
+        function renderRoomDock() {
+            const dock = document.getElementById('room-dock-list');
+            dock.innerHTML = '';
+            state.inventory.forEach(item => {
+                const bounds = computeBounds(item.blocks);
+                const card = document.createElement('div');
+                card.className = 'dock-card';
+                card.innerHTML = `
+                    <div class="dock-card-title">${item.name}</div>
+                    <div class="dock-card-sub">${bounds.w} × ${bounds.h} × ${bounds.d} cm</div>
+                `;
+                card.onclick = () => {
+                    const placed = {
+                        instId: genId('inst'),
+                        name: item.name,
+                        blocks: item.blocks,
+                        x: (Math.random() - 0.5) * 1.4,
+                        z: (Math.random() - 0.5) * 1.4,
+                        rotY: 0
+                    };
+                    state.roomPlaced.push(placed);
+                    state.roomSelectedInstId = placed.instId;
+                    saveStorage();
+                    rebuildRoomFurniture();
+                    showToast(`已將「${item.name}」放入 3D 小窩！`);
+                };
+                dock.appendChild(card);
+            });
+        }
+
+        // 地板拖曳互動 (Raycaster)
+        const roomRay = new THREE.Raycaster();
+        const roomMouse = new THREE.Vector2();
+        const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        let isDraggingRoomItem = false;
+
+        roomRenderer.domElement.addEventListener('pointerdown', (e) => {
+            const rect = roomRenderer.domElement.getBoundingClientRect();
+            roomMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            roomMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            roomRay.setFromCamera(roomMouse, roomCamera);
+
+            const hits = roomRay.intersectObjects(roomFurnitureLayer.children, true);
+            if (hits.length > 0) {
+                const instId = hits[0].object.userData.instId;
+                if (instId) {
+                    state.roomSelectedInstId = instId;
+                    isDraggingRoomItem = true;
+                    roomControls.enabled = false;
+                    rebuildRoomFurniture();
+                    return;
+                }
+            }
+            state.roomSelectedInstId = null;
+            rebuildRoomFurniture();
+        });
+
+        roomRenderer.domElement.addEventListener('pointermove', (e) => {
+            if (!isDraggingRoomItem || !state.roomSelectedInstId) return;
+            const rect = roomRenderer.domElement.getBoundingClientRect();
+            roomMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            roomMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            roomRay.setFromCamera(roomMouse, roomCamera);
+
+            const targetPt = new THREE.Vector3();
+            if (roomRay.ray.intersectPlane(floorPlane, targetPt)) {
+                const item = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+                if (item) {
+                    item.x = Math.max(-2.6, Math.min(2.6, targetPt.x));
+                    item.z = Math.max(-2.6, Math.min(2.6, targetPt.z));
+                    const grp = roomFurnitureLayer.children.find(g => g.userData.instId === item.instId);
+                    if (grp) {
+                        grp.position.set(item.x, 0, item.z);
+                        if (roomBoxHelper) roomBoxHelper.update();
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (isDraggingRoomItem) {
+                isDraggingRoomItem = false;
+                roomControls.enabled = true;
+                saveStorage();
+            }
+        });
+
+        document.getElementById('room-rot-left').addEventListener('click', () => {
+            const it = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+            if (it) { it.rotY = (it.rotY || 0) - Math.PI / 2; saveStorage(); rebuildRoomFurniture(); }
+        });
+        document.getElementById('room-rot-right').addEventListener('click', () => {
+            const it = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+            if (it) { it.rotY = (it.rotY || 0) + Math.PI / 2; saveStorage(); rebuildRoomFurniture(); }
+        });
+        document.getElementById('room-rot-slider').addEventListener('input', (e) => {
+            const it = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+            if (!it) return;
+            const deg = Number(e.target.value) || 0;
+            it.rotY = deg * Math.PI / 180;
+            document.getElementById('room-rot-deg').textContent = `${deg}°`;
+            const grp = roomFurnitureLayer.children.find(g => g.userData.instId === it.instId);
+            if (grp) {
+                grp.rotation.y = it.rotY;
+                if (roomBoxHelper) roomBoxHelper.update();
+            }
+        });
+        document.getElementById('room-rot-slider').addEventListener('change', () => saveStorage());
+        document.getElementById('room-dup-btn').addEventListener('click', () => {
+            const it = state.roomPlaced.find(x => x.instId === state.roomSelectedInstId);
+            if (it) {
+                const copy = { ...it, instId: genId('inst'), x: Math.min(2.5, it.x + 0.6), z: Math.min(2.5, it.z + 0.6) };
+                state.roomPlaced.push(copy);
+                state.roomSelectedInstId = copy.instId;
+                saveStorage(); rebuildRoomFurniture();
+            }
+        });
+        document.getElementById('room-del-btn').addEventListener('click', () => {
+            state.roomPlaced = state.roomPlaced.filter(x => x.instId !== state.roomSelectedInstId);
+            state.roomSelectedInstId = null;
+            saveStorage(); rebuildRoomFurniture();
+        });
+        document.getElementById('room-clear-btn').addEventListener('click', () => {
+            state.roomPlaced = [];
+            state.roomSelectedInstId = null;
+            saveStorage(); rebuildRoomFurniture();
+        });
+        document.getElementById('room-photo-btn').addEventListener('click', (e) => {
+            const isPhoto = document.getElementById('stage-room').classList.toggle('photo-mode');
+            e.target.textContent = isPhoto ? '← 返回編輯模式' : '📷 拍照模式 / 隱藏介面';
+            if (isPhoto) { state.roomSelectedInstId = null; rebuildRoomFurniture(); }
+        });
+
+        function resizeRoom3D() {
+            const w = roomContainer.clientWidth || 1000;
+            const h = roomContainer.clientHeight || 600;
+            roomCamera.aspect = w / h;
+            roomCamera.updateProjectionMatrix();
+            roomRenderer.setSize(w, h);
+        }
+
+        // ===== 主動畫迴圈 =====
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (state.stage === 'blueprint') {
+                miniControls.update();
+                miniRenderer.render(miniScene, miniCamera);
+            } else if (state.stage === 'workshop') {
+                if (wsAnimTargets) {
+                    wsMeshes.forEach(m => {
+                        if (m.userData.targetPos) {
+                            m.position.lerp(m.userData.targetPos, 0.12);
+                        }
+                    });
+                }
+                wsControls.update();
+                wsRenderer.render(wsScene, wsCamera);
+            } else if (state.stage === 'room') {
+                roomControls.update();
+                roomRenderer.render(roomScene, roomCamera);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            resizeBpCanvas();
+            resizeMini3D();
+            resizeWs3D();
+            resizeRoom3D();
+        });
+
+        // ===== 初始化啟動 =====
+        window.onload = function () {
+            loadStorage();
+            state.blocks = TEMPLATES.archShelf.blocks.map(b => ({ ...b, id: genId('blk') }));
+            state.selectedId = state.blocks[1].id;
+            updateInspector();
+            resizeBpCanvas();
+            resizeMini3D();
+            syncMini3D();
+            animate();
+        };
+    </script>
+</body>
+</html>
